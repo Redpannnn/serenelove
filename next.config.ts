@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
-  /* config options here */
+  /* Catatan: TIDAK pakai output: "export" (app punya API route dinamis)
+     dan tidak pakai output: "standalone" (deploy ke Cloudflare Pages). */
   typescript: {
     ignoreBuildErrors: true,
   },
