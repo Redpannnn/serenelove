@@ -3,21 +3,20 @@
  *  DATABASE LAYER (contek dari github.com/Redpannnn/ngunduhmantu)
  * ─────────────────────────────────────────────────────────────────
  *
- *  Pakai @libsql/client langsung (BUKAN Prisma client) supaya bisa
- *  jalan mulus di Turso + Vercel tanpa migrasi manual.
+ *  Pakai @libsql/client/web (BUKAN Prisma client) supaya 100%
+ *  kompatibel dengan Edge Runtime / Cloudflare Pages + Turso,
+ *  tanpa module Node.js (fs/path) di runtime.
  *
- *  STRATEGI (urutan prioritas):
- *   1. DATABASE_URL = libsql://... → remote Turso (+ DATABASE_AUTH_TOKEN).
- *   2. DATABASE_URL = file:...     → SQLite file lokal.
- *   3. Kosong/invalid              → fallback file:./db/wedding.db
+ *  STRATEGI:
+ *   DATABASE_URL = libsql://... (Turso)  → remote (+ DATABASE_AUTH_TOKEN).
+ *   Kosong/invalid                       → error jelas (Edge tidak
+ *                                          mendukung SQLite file lokal).
  *
  *  Tabel dibuat otomatis (CREATE TABLE IF NOT EXISTS) tiap kali
  *  ensureTables dipanggil di awal route handler — self-healing,
  *  nggak perlu jalankan migrasi manual, langsung aman dideploy.
  */
-import { createClient, type Client } from "@libsql/client";
-import fs from "fs";
-import path from "path";
+import { createClient, type Client } from "@libsql/client/web";
 
 function resolveDbUrl(): { url: string; authToken?: string } {
   const raw = (process.env.DATABASE_URL ?? "").trim();
@@ -26,56 +25,32 @@ function resolveDbUrl(): { url: string; authToken?: string } {
     raw !== "undefined" &&
     raw !== "null" &&
     (raw.startsWith("libsql:") ||
+      raw.startsWith("wss:") ||
+      raw.startsWith("ws:") ||
       raw.startsWith("http:") ||
-      raw.startsWith("https:") ||
-      raw.startsWith("file:"));
+      raw.startsWith("https:"));
 
-  if (valid) {
-    // Remote Turso / libsql server
-    if (
-      raw.startsWith("libsql:") ||
-      raw.startsWith("http:") ||
-      raw.startsWith("https:")
-    ) {
-      return { url: raw, authToken: process.env.DATABASE_AUTH_TOKEN };
-    }
-    // file: — kalau relative, arahkan ke folder db/
-    const filePath = raw.slice("file:".length);
-    if (filePath && !path.isAbsolute(filePath)) {
-      const dir = path.resolve(process.cwd(), "db");
-      try {
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      } catch {
-        // ignore
-      }
-      return { url: `file:${path.join(dir, filePath)}` };
-    }
-    return { url: raw };
+  if (!valid) {
+    throw new Error(
+      "[db] DATABASE_URL belum di-set ke URL Turso/libsql (harus mulai dengan " +
+        "libsql://). Edge Runtime tidak mendukung SQLite file lokal (file:)."
+    );
   }
-
-  // Fallback: SQLite file lokal di folder db/
-  const dir = path.resolve(process.cwd(), "db");
-  try {
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  } catch {
-    // ignore
-  }
-  return { url: `file:${path.join(dir, "wedding.db")}` };
+  return { url: raw, authToken: process.env.DATABASE_AUTH_TOKEN };
 }
 
 const globalForLibsql = globalThis as unknown as {
   __weddingLibsqlClient: Client | undefined;
 };
 
-/** Singleton @libsql/client — aman untuk Turso & file lokal. */
+/** Singleton @libsql/client/web — kompatibel Edge Runtime (Turso). */
 export function getClient(): Client {
   if (globalForLibsql.__weddingLibsqlClient) {
     return globalForLibsql.__weddingLibsqlClient;
   }
   const { url, authToken } = resolveDbUrl();
-  const isRemote = !url.startsWith("file:");
   console.log(
-    `[db] Using ${isRemote ? "Turso/libsql (remote)" : "SQLite (local file)"}:`,
+    "[db] Using Turso/libsql (remote):",
     url.replace(/:\/\/[^@]*/, "://***")
   );
   const client = createClient({ url, authToken });
