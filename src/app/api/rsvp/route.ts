@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClient, genId, ensureTables } from "@/lib/migrate";
+export const runtime = "edge";
 
 /** GET /api/rsvp — daftar RSVP & doa (terbaru dulu). */
 export async function GET() {
