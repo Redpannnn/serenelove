@@ -7,6 +7,8 @@ import {
   uniqueCode,
 } from "@/lib/migrate";
 
+export const runtime = "edge";
+
 /** GET /api/guests — daftar semua tamu. */
 export async function GET() {
   try {
