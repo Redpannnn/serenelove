@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ASSET } from "@/lib/config";
 import CoverSlide from "./CoverSlide";
 import VideoSlide from "./VideoSlide";
+import ImageSlide from "./ImageSlide";
 import SaveTheDateSlide from "./SaveTheDateSlide";
 import GallerySlide from "./GallerySlide";
 import GiftSlide from "./GiftSlide";
@@ -13,14 +14,14 @@ import MusicToggle from "./MusicToggle";
 
 /**
  * Urutan slide:
- *  1. Cover (SLIDE-1.mp4) — fixed overlay, hilang permanen setelah dibuka
- *  2. SLIDE-2.mp4 — musik auto-play mulai di sini
- *  3. SLIDE-3.mp4 — video panjang (mempelai), discroll natural
- *  4. SLIDE-5.mp4 — save the date + countdown
- *  5. Galeri
- *  6. Amplop digital
- *  7. RSVP
- *  8. SLIDE-9.mp4 — penutup
+ *  1. Cover (SLIDE1.mp4) — fixed overlay, hilang permanen setelah dibuka
+ *  2. SLIDE2.mp4 — musik auto-play mulai di sini
+ *  3. SLIDE3.jpg — gambar panjang kartu mempelai, discroll natural
+ *  4. SLIDE4.jpg — save the date + countdown
+ *  5. Galeri + amplop digital (wallpaper BG1.jpg)
+ *  6. SLIDE6.jpg — gambar, discroll natural
+ *  7. RSVP (wallpaper BG2.jpg)
+ *  8. SLIDE9.jpg — penutup
  */
 export default function Invitation() {
   const searchParams = useSearchParams();
@@ -107,8 +108,8 @@ export default function Invitation() {
           {/* Slide 2 — pembuka, QS. Ar-Rum: 21 */}
           <VideoSlide src={ASSET.opening} fill={false} />
 
-          {/* Slide 3 — video panjang kartu mempelai (discroll ke bawah) */}
-          <VideoSlide src={ASSET.couple} fill={false} />
+          {/* Slide 3 — gambar panjang kartu mempelai (discroll ke bawah) */}
+          <ImageSlide src={ASSET.couple} fill={false} />
 
           {/* Slide 4 — save the date + countdown */}
           <SaveTheDateSlide />
@@ -116,14 +117,17 @@ export default function Invitation() {
           {/* Slide 5 — galeri */}
           <GallerySlide />
 
-          {/* Slide 7 — amplop digital */}
+          {/* Slide 5b — amplop digital */}
           <GiftSlide />
 
-          {/* Slide 8 — RSVP */}
+          {/* Slide 6 — gambar penengah (discroll ke bawah) */}
+          <ImageSlide src={ASSET.slide6} fill={false} />
+
+          {/* Slide 7 — RSVP */}
           <RsvpSlide guestName={guestName} />
 
-          {/* Slide 9 — penutup */}
-          <VideoSlide src={ASSET.closing} fill={false} />
+          {/* Slide 8 — penutup */}
+          <ImageSlide src={ASSET.closing} fill={false} />
         </main>
       )}
 
